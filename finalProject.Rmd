@@ -1,0 +1,131 @@
+---
+title: "finalProjet"
+author: "Helen Girma"
+date: "2026-11-24"
+output:
+  word_document: default
+  html_document: default
+  pdf_document: default
+---
+
+#load packages
+```{r}
+library(dplyr)
+library(tidyverse)
+library(jtools)
+```
+
+#Load datasets
+```{r}
+#Year 1
+load("~/PSY4802 Fall 2026/Year 1 R Data.rda")
+Year1 <- da31622.0003
+
+#Year 3
+load("~/PSY4802 Fall 2026/Year 3 R Data.rda")
+Year3 <- da31622.0004
+
+#Year 5
+load("~/PSY4802 Fall 2026/Year 5 R Data.rda")
+Year5 <- da31622.0005
+```
+
+
+#cleaning Year 1 data
+```{r}
+#subsets data with Family ID number, child's age, and maternal depression constructed variable
+Year1Dat <- Year1 %>% select(IDNUM, CM2B_AGE, CM2MD_CASE_LIB)
+
+#recode missing values in maternal depression column from (-1:-9) to -1
+class(Year1Dat$CM2MD_CASE_LIB)
+levels(Year1Dat$CM2MD_CASE_LIB)
+
+##attempted this Year1Dat <- as.numeric(levels(Year1Dat$CM2MD_CASE_LIB)[Year1Dat$CM2MD_CASE_LIB]), resulted in error NAs introduced by coercion found different function to go from factor to numeric
+
+#parse_number function finds the first number and removes any characters/number before or after, this removes the problem of text labels we see when running levels
+Year1Dat$CM2MD_CASE_LIB <- parse_number(as.character(Year1Dat$CM2MD_CASE_LIB)) 
+
+Year1Dat <- Year1Dat %>% mutate(CM2MD_CASE_LIB = ifelse(CM2MD_CASE_LIB < -1, -1, CM2MD_CASE_LIB))
+
+```
+
+
+#cleaning Year 3 data
+```{r}
+Year3Dat <- Year3 %>% select(IDNUM, P3M1, P3M2, P3M2A, P3M2B, P3M2C, P3M3, P3M3A, P3M3B, P3M5, P3M6, P3M6A, P3M6B, P3M7, P3M7A, P3M9, P3M10, P3M11, P3M13, P3M14, P3M16, P3M17, P3M18, P3M18A, P3M18B, P3M19, P3M21, P3M21A, P3M22, P3M23, P3M25, P3M26, P3M26A, P3M28, P3M28A, P3M29, P3M30, P3M31, P3M32, P3M33, P3M35, P3M36, P3M37, P3M38, P3M39, P3M40, P3M40A, P3M41, P3M42, P3M44, P3M45, P3M46, P3M47, P3M48, P3M49, P3M50)
+
+
+for(i in 2:length(Year3Dat)){
+  Year3Dat[[i]] <- parse_number(as.character(Year3Dat[[i]]))
+}
+
+#checking to make sure previous code worked, it did!
+class(Year3Dat$P3M18A)
+
+#recode missing values
+for(i in 2:length(Year3Dat)){
+  Year3Dat[[i]] <- ifelse(Year3Dat[[i]] < -1, -1, Year3Dat[[i]])
+}
+
+```
+
+#merging and cleaning Year 1 and Year 3 datasets
+```{r}
+class(Year1Dat$IDNUM)
+class(Year3Dat$IDNUM)
+y1y3Dat <- right_join(Year1Dat, Year3Dat, by = "IDNUM")
+
+#sample size before removing missing values
+nrow(y1y3Dat) #4898
+
+#remove missing values for maternal depression variable
+y1y3Dat <- y1y3Dat %>% filter(CM2MD_CASE_LIB != -1)
+
+nrow(y1y3Dat) #sample size after removing missing values for maternal depression variable 4362
+
+y1y3Dat <- y1y3Dat %>% filter(CM2MD_CASE_LIB != -1)
+```
+
+```{r}
+y1y3Dat <- y1y3Dat %>% filter(P3M1 != -1 & P3M2 != -1 & P3M2A != -1 & P3M2B != -1 & P3M2C != -1 &
+    P3M3 != -1 & P3M3A != -1 & P3M3B != -1 & P3M5 != -1 & P3M6 != -1 &
+    P3M6A != -1 & P3M6B != -1 & P3M7 != -1 & P3M7A != -1 & P3M9 != -1 &
+    P3M10 != -1 & P3M11 != -1 & P3M13 != -1 & P3M14 != -1 & P3M16 != -1 &
+    P3M17 != -1 & P3M18 != -1 & P3M18A != -1 & P3M18B != -1 & P3M19 != -1 &
+    P3M21 != -1 & P3M21A != -1 & P3M22 != -1 & P3M23 != -1 & P3M25 != -1 &
+    P3M26 != -1 & P3M26A != -1 & P3M28 != -1 & P3M28A != -1 & P3M29 != -1 &
+    P3M30 != -1 & P3M31 != -1 & P3M32 != -1 & P3M33 != -1 & P3M35 != -1 &
+    P3M36 != -1 & P3M37 != -1 & P3M38 != -1 & P3M39 != -1 & P3M40 != -1 &
+    P3M40A != -1 & P3M41 != -1 & P3M42 != -1 & P3M44 != -1 & P3M45 != -1 &
+    P3M46 != -1 & P3M47 != -1 & P3M48 != -1 & P3M49 != -1 & P3M50 != -1
+  )
+
+nrow(y1y3Dat) #Final sample size N= 2487
+```
+
+lm(DV ~ IV, data)
+```{r}
+y1y3Dat$ChildBehaviorScore <- NA
+
+y1y3Dat$ChildBehaviorScore <- rowMeans(y1y3Dat[,c("P3M1", "P3M2", "P3M2A", "P3M2B", "P3M2C", "P3M3", "P3M3A", "P3M3B", "P3M5", "P3M6", "P3M6A", "P3M6B", "P3M7", "P3M7A", "P3M9", "P3M10", "P3M11", "P3M13", "P3M14", "P3M16", "P3M17", "P3M18", "P3M18A", "P3M18B", "P3M19", "P3M21", "P3M21A", "P3M22", "P3M23", "P3M25", "P3M26", "P3M26A", "P3M28", "P3M28A", "P3M29", "P3M30", "P3M31", "P3M32", "P3M33", "P3M35", "P3M36", "P3M37", "P3M38", "P3M39", "P3M40", "P3M40A", "P3M41", "P3M42", "P3M44", "P3M45", "P3M46", "P3M47", "P3M48", "P3M49", "P3M50")], na.rm = TRUE)
+
+lm1 <- lm(ChildBehaviorScore ~ CM2MD_CASE_LIB, data = y1y3Dat)
+summary(lm1)
+```
+
+#Analysis Interpretation
+## The linear regression indicates there is a statistically significant and strong positive correlation between maternal depression at age 1 and child behavior problems at age 3. However, the independent variable maternal depression only accounts for 1.4% of the variance as indicated by the R-squared value. 
+
+#Maternal Depression (age1) and Child Behavior Problems (age3) Graph
+```{r}
+ggplot(y1y3Dat, aes(as.factor(CM2MD_CASE_LIB), ChildBehaviorScore)) + geom_boxplot() + labs(x= "Maternal Major Depression Status", y = "Avg Child Behavior Problem Score") + ggtitle("Maternal Depression (age 1) and Child Behavior Problems (age 3)") + theme_apa()
+```
+
+#Next Steps
+- clean the Year 5 dataset with a similar methodology as the Year 3 dataset (recode and remove missing values of Child Behavior Problem variables)
+- merge the Year 1 and Year 5 dataset
+- run a simple regression
+- For the final research question:
+  - join the Year 1, Year 3 and Year 5 cleaned and subsetted datasets
+  - remove participants with missing values
+  - run the mixed effects model test
