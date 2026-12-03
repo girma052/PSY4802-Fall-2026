@@ -13,6 +13,8 @@ output:
 library(dplyr)
 library(tidyverse)
 library(jtools)
+library(lme4)
+library(lmerTest)
 ```
 
 #Load datasets
@@ -52,10 +54,9 @@ Year1Dat <- Year1Dat %>% mutate(CM2MD_CASE_LIB = ifelse(CM2MD_CASE_LIB < -1, -1,
 
 #cleaning Year 3 data
 ```{r}
-Year3Dat <- Year3 %>% select(IDNUM, P3M1, P3M2, P3M2A, P3M2B, P3M2C, P3M3, P3M3A, P3M3B, P3M5, P3M6, P3M6A, P3M6B, P3M7, P3M7A, P3M9, P3M10, P3M11, P3M13, P3M14, P3M16, P3M17, P3M18, P3M18A, P3M18B, P3M19, P3M21, P3M21A, P3M22, P3M23, P3M25, P3M26, P3M26A, P3M28, P3M28A, P3M29, P3M30, P3M31, P3M32, P3M33, P3M35, P3M36, P3M37, P3M38, P3M39, P3M40, P3M40A, P3M41, P3M42, P3M44, P3M45, P3M46, P3M47, P3M48, P3M49, P3M50)
+Year3Dat <- Year3 %>% select(IDNUM, CH3AGEMO2_C, P3M1, P3M2, P3M2A, P3M2B, P3M2C, P3M3, P3M3A, P3M3B, P3M5, P3M6, P3M6A, P3M6B, P3M7, P3M7A, P3M9, P3M10, P3M11, P3M13, P3M14, P3M16, P3M17, P3M18, P3M18A, P3M18B, P3M19, P3M21, P3M21A, P3M22, P3M23, P3M25, P3M26, P3M26A, P3M28, P3M28A, P3M29, P3M30, P3M31, P3M32, P3M33, P3M35, P3M36, P3M37, P3M38, P3M39, P3M40, P3M40A, P3M41, P3M42, P3M44, P3M45, P3M46, P3M47, P3M48, P3M49, P3M50)
 
-
-for(i in 2:length(Year3Dat)){
+for(i in 3:length(Year3Dat)){
   Year3Dat[[i]] <- parse_number(as.character(Year3Dat[[i]]))
 }
 
@@ -82,8 +83,6 @@ nrow(y1y3Dat) #4898
 y1y3Dat <- y1y3Dat %>% filter(CM2MD_CASE_LIB != -1)
 
 nrow(y1y3Dat) #sample size after removing missing values for maternal depression variable 4362
-
-y1y3Dat <- y1y3Dat %>% filter(CM2MD_CASE_LIB != -1)
 ```
 
 ```{r}
@@ -101,15 +100,16 @@ y1y3Dat <- y1y3Dat %>% filter(P3M1 != -1 & P3M2 != -1 & P3M2A != -1 & P3M2B != -
   )
 
 nrow(y1y3Dat) #Final sample size N= 2487
+
 ```
 
 lm(DV ~ IV, data)
 ```{r}
-y1y3Dat$ChildBehaviorScore <- NA
+y1y3Dat$ChildBehaviorScore_3 <- NA
 
-y1y3Dat$ChildBehaviorScore <- rowMeans(y1y3Dat[,c("P3M1", "P3M2", "P3M2A", "P3M2B", "P3M2C", "P3M3", "P3M3A", "P3M3B", "P3M5", "P3M6", "P3M6A", "P3M6B", "P3M7", "P3M7A", "P3M9", "P3M10", "P3M11", "P3M13", "P3M14", "P3M16", "P3M17", "P3M18", "P3M18A", "P3M18B", "P3M19", "P3M21", "P3M21A", "P3M22", "P3M23", "P3M25", "P3M26", "P3M26A", "P3M28", "P3M28A", "P3M29", "P3M30", "P3M31", "P3M32", "P3M33", "P3M35", "P3M36", "P3M37", "P3M38", "P3M39", "P3M40", "P3M40A", "P3M41", "P3M42", "P3M44", "P3M45", "P3M46", "P3M47", "P3M48", "P3M49", "P3M50")], na.rm = TRUE)
+y1y3Dat$ChildBehaviorScore_3 <- rowMeans(y1y3Dat[,c("P3M1", "P3M2", "P3M2A", "P3M2B", "P3M2C", "P3M3", "P3M3A", "P3M3B", "P3M5", "P3M6", "P3M6A", "P3M6B", "P3M7", "P3M7A", "P3M9", "P3M10", "P3M11", "P3M13", "P3M14", "P3M16", "P3M17", "P3M18", "P3M18A", "P3M18B", "P3M19", "P3M21", "P3M21A", "P3M22", "P3M23", "P3M25", "P3M26", "P3M26A", "P3M28", "P3M28A", "P3M29", "P3M30", "P3M31", "P3M32", "P3M33", "P3M35", "P3M36", "P3M37", "P3M38", "P3M39", "P3M40", "P3M40A", "P3M41", "P3M42", "P3M44", "P3M45", "P3M46", "P3M47", "P3M48", "P3M49", "P3M50")], na.rm = TRUE)
 
-lm1 <- lm(ChildBehaviorScore ~ CM2MD_CASE_LIB, data = y1y3Dat)
+lm1 <- lm(ChildBehaviorScore_3 ~ CM2MD_CASE_LIB, data = y1y3Dat)
 summary(lm1)
 ```
 
@@ -118,14 +118,87 @@ summary(lm1)
 
 #Maternal Depression (age1) and Child Behavior Problems (age3) Graph
 ```{r}
-ggplot(y1y3Dat, aes(as.factor(CM2MD_CASE_LIB), ChildBehaviorScore)) + geom_boxplot() + labs(x= "Maternal Major Depression Status", y = "Avg Child Behavior Problem Score") + ggtitle("Maternal Depression (age 1) and Child Behavior Problems (age 3)") + theme_apa()
+ggplot(y1y3Dat, aes(as.factor(CM2MD_CASE_LIB), ChildBehaviorScore_3)) + geom_boxplot() + labs(x= "Maternal Major Depression Status", y = "Avg Child Behavior Problem Score") + ggtitle("Maternal Depression (age 1) and Child Behavior Problems (age 3)") + theme_apa()
 ```
 
-#Next Steps
-- clean the Year 5 dataset with a similar methodology as the Year 3 dataset (recode and remove missing values of Child Behavior Problem variables)
-- merge the Year 1 and Year 5 dataset
-- run a simple regression
-- For the final research question:
-  - join the Year 1, Year 3 and Year 5 cleaned and subsetted datasets
-  - remove participants with missing values
-  - run the mixed effects model test
+#Cleaning Year 5 dataset
+```{r}
+Year5Dat <- Year5 %>% select(IDNUM, "CM4B_AGE", "M4B4B1", "M4B4B2", "M4B4B3", "M4B4B4", "M4B4B6", "M4B4B7", "M4B4B9", "M4B4B11", "M4B4B12", "M4B4B13", "M4B4B14", "M4B4B15", "M4B4B16", "M4B4B17", "M4B4B18", "M4B4B19", "M4B29A1", "M4B29A2", "M4B29A3", "M4B29A4", "M4B29A6", "M4B29A7", "M4B29A9", "M4B29A11", "M4B29A12", "M4B29A13", "M4B29A14", "M4B29A15", "M4B29A16", "M4B29A17", "M4B29A18", "M4B29A19","P4L1", "P4L2", "P4L4", "P4L5", "P4L6", "P4L7", "P4L8", "P4L9", "P4L10", "P4L12", "P4L13", "P4L14", "P4L16", "P4L17", "P4L18", "P4L19", "P4L20", "P4L21", "P4L22", "P4L23", "P4L24", "P4L25", "P4L26", "P4L27", "P4L28", "P4L29", "P4L31", "P4L33", "P4L34", "P4L35", "P4L36", "P4L37", "P4L38", "P4L39", "P4L40", "P4L42", "P4L43", "P4L44", "P4L45", "P4L46", "P4L47", "P4L49", "P4L50", "P4L52", "P4L53", "P4L54", "P4L56", "P4L57", "P4L59", "P4L61", "P4L62", "P4L64", "P4L65")
+
+#year 5 child behavior scores are not the same but they assess the same subsets of behaviors
+
+
+for(i in 3:length(Year5Dat)){
+  Year5Dat[[i]] <- parse_number(as.character(Year5Dat[[i]]))
+}
+
+#recode missing values
+for(i in 3:length(Year5Dat)){
+  Year5Dat[[i]] <- ifelse(Year5Dat[[i]] < -1, -1, Year5Dat[[i]])
+}
+
+```
+
+#merging Year 1 and Year 5 dataset
+```{r}
+class(Year5Dat$IDNUM)
+y1y5Dat <- right_join(Year1Dat, Year5Dat, by = "IDNUM")
+write.csv(y1y5Dat, file="y1y5Dat")
+y1y5Dat <- read.csv("~/PSY4802 Fall 2026/y1y5Dat.csv", na.strings="-1")
+
+#sample size before removing missing values
+nrow(y1y5Dat) #4898
+
+#remove missing values for maternal depression variable
+y1y5Dat <- y1y5Dat %>% filter(CM2MD_CASE_LIB != -1)
+
+nrow(y1y5Dat) #sample size after removing missing values for maternal depression variable 4362
+
+#creating child behavior score by averaging
+y1y5Dat$ChildBehaviorScore_5 <- NA
+
+y1y5Dat$ChildBehaviorScore_5 <- rowMeans(y1y5Dat[,c("M4B4B1", "M4B4B2", "M4B4B3", "M4B4B4", "M4B4B6", "M4B4B7", "M4B4B9", "M4B4B11", "M4B4B12", "M4B4B13", "M4B4B14", "M4B4B15", "M4B4B16", "M4B4B17", "M4B4B18", "M4B4B19", "M4B29A1", "M4B29A2", "M4B29A3", "M4B29A4", "M4B29A6", "M4B29A7", "M4B29A9", "M4B29A11", "M4B29A12", "M4B29A13", "M4B29A14", "M4B29A15", "M4B29A16", "M4B29A17", "M4B29A18", "M4B29A19","P4L1", "P4L2", "P4L4", "P4L5", "P4L6", "P4L7", "P4L8", "P4L9", "P4L10", "P4L12", "P4L13", "P4L14", "P4L16", "P4L17", "P4L18", "P4L19", "P4L20", "P4L21", "P4L22", "P4L23", "P4L24", "P4L25", "P4L26", "P4L27", "P4L28", "P4L29", "P4L31", "P4L33", "P4L34", "P4L35", "P4L36", "P4L37", "P4L38", "P4L39", "P4L40", "P4L42", "P4L43", "P4L44", "P4L45", "P4L46", "P4L47", "P4L49", "P4L50", "P4L52", "P4L53", "P4L54", "P4L56", "P4L57", "P4L59", "P4L61", "P4L62", "P4L64", "P4L65")], na.rm = TRUE)
+```
+
+lm(DV~IV, data = )
+```{r}
+lm2 <- lm(ChildBehaviorScore_5 ~ CM2MD_CASE_LIB, data = y1y5Dat)
+summary(lm2)
+```
+
+#Analysis Interpretation
+##Similar to my previous finding, the linear regression indicates a significant correlation between maternal depression at year 1 and child behavior problems at year 5. However, the R-squared value indicates that maternal depression is responsible for a small amount of the variance at 2.5%. 
+
+#Visualizing the Data
+```{r}
+ggplot(y1y5Dat, aes(as.factor(CM2MD_CASE_LIB), ChildBehaviorScore_5)) + geom_boxplot() + labs(x= "Maternal Major Depression Status", y = "Avg Child Behavior Problem Score") + ggtitle("Maternal Depression (age 1) and Child Behavior Problems (age 5)") + theme_apa()
+```
+
+#Merging Dataset
+```{r}
+y1y5Dat$IDNUM <- as.factor(y1y5Dat$IDNUM)
+class(y1y5Dat$IDNUM)
+
+y1y3y5Dat <- right_join(y1y3Dat, y1y5Dat, by = "IDNUM")
+colnames(y1y3y5Dat)
+```
+
+#Mixed Effects Model 
+#from notes
+use lmer() to create mixed effect model
+include (slope | intercept) in the model
+- (1| variable) indicates a random intercept where participants may have different starting points
+- if you replace the 1 with a second variable, it indicates a random slope, where rate of change may differ across participants
+```{r}
+y1y3y5DatLong <- y1y3y5Dat %>% pivot_longer(cols = c(ChildBehaviorScore_3, ChildBehaviorScore_5), names_to = "WAVE", values_to = "ChildBehaviorScore")
+#how do I pivot longer and also move the age with it? 
+#y1y3y5DatLong <- y1y3y5DatLong %>% pivot_longer(cols = c(CH3AGEMO2_C, CM4B_AGE), names_to = "WAVE", values_to = "CHILD AGE_MO")
+
+#also not exactly sure how to set up the mixed effects model 
+#lme1 <- lmer(ChildBehaviorScore ~ CM2MD_CASE_LIB + (timepoint?) + (1|IDNUM), data = y1y3y5DatLong)
+#summary(lme1)
+
+```
+
+
+
